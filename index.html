@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Colors Word Search</title>
+    <!-- Load Balsamiq Sans font if online, with child-friendly rounded system fallbacks for offline use -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           CSS Variables & Reset
+           ========================================================================== */
+        :root {
+            --bg-gradient-start: #E0F7FA;
+            --bg-gradient-end: #FFF9C4;
+            --primary-blue: #0288D1;
+            --primary-blue-dark: #01579B;
+            --accent-yellow: #FFB300;
+            --accent-yellow-dark: #FF8F00;
+            --accent-green: #43A047;
+            --accent-green-dark: #2E7D32;
+            --accent-red: #E53935;
+            --accent-purple: #8E24AA;
+            --card-bg: #FFFFFF;
+            --text-dark: #263238;
+            --text-muted: #546E7A;
+            --grid-border: #B2EBF2;
+            --cell-bg: #F5FBFD;
+            --cell-hover: #E1F5FE;
+            --select-stroke: rgba(255, 179, 0, 0.65);
+            --font-main: 'Balsamiq Sans', 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', rounded, sans-serif;
+            --shadow-soft: 0 10px 25px rgba(0, 0, 0, 0.08);
+            --shadow-btn: 0 6px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            /* Prevent accidental text selection and unwanted touch callouts on SmartBoards */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Prevent page scrolling during drag gestures */
+            touch-action: none; /* Disable browser pull-to-refresh and pinch-zoom */
+            font-family: var(--font-main);
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            color: var(--text-dark);
+        }
+
+        /* ==========================================================================
+           Layout Containers
+           ========================================================================== */
+        #app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(10px, 2vh, 24px) clamp(12px, 3vw, 36px);
+            position: relative;
+        }
+
+        /* Top Navigation / Header Bar */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            z-index: 20;
+            min-height: 60px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: clamp(1.4rem, 3vw, 2.4rem);
+            font-weight: 700;
+            color: var(--primary-blue-dark);
+            text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.8);
+        }
+
+        .color-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .dot {
+            width: clamp(14px, 2vw, 22px);
+            height: clamp(14px, 2vw, 22px);
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* ==========================================================================
+           Buttons (Large, Tactile, SmartBoard-Ready)
+           ========================================================================== */
+        .btn {
+            font-family: var(--font-main);
+            font-weight: 700;
+            font-size: clamp(1rem, 2vw, 1.45rem);
+            padding: clamp(10px, 1.5vh, 16px) clamp(18px, 2.5vw, 30px);
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            box-shadow: var(--shadow-btn);
+            color: #FFFFFF;
+            text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        .btn:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #29B6F6 0%, #0288D1 100%);
+            border: 3px solid #01579B;
+        }
+
+        .btn-play {
+            font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+            padding: clamp(16px, 2.5vh, 26px) clamp(40px, 6vw, 72px);
+            border-radius: 32px;
+            background: linear-gradient(180deg, #66BB6A 0%, #43A047 100%);
+            border: 4px solid #2E7D32;
+            box-shadow: 0 8px 0 #1B5E20, 0 15px 25px rgba(0,0,0,0.2);
+            animation: pulse-gentle 2.2s infinite ease-in-out;
+        }
+
+        .btn-play:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #1B5E20;
+            animation: none;
+        }
+
+        .btn-reset {
+            background: linear-gradient(180deg, #FFCA28 0%, #FFB300 100%);
+            border: 3px solid #FF8F00;
+            color: #3E2723;
+            text-shadow: none;
+        }
+
+        .btn-fullscreen {
+            background: linear-gradient(180deg, #AB47BC 0%, #8E24AA 100%);
+            border: 3px solid #6A1B9A;
+        }
+
+        .btn svg {
+            width: 1.25em;
+            height: 1.25em;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse-gentle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        /* ==========================================================================
+           Screen States (Home Screen vs. Gameplay Screen)
+           ========================================================================== */
+        .screen {
+            flex: 1;
+            display: none;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Home Screen */
+        #home-screen {
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: clamp(18px, 3vh, 36px);
+            padding: 20px;
+        }
+
+        .home-card {
+            background: var(--card-bg);
+            border-radius: 36px;
+            padding: clamp(24px, 4vh, 48px) clamp(24px, 5vw, 64px);
+            box-shadow: var(--shadow-soft);
+            border: 6px solid #81D4FA;
+            max-width: 820px;
+            width: 95%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(16px, 2.5vh, 28px);
+        }
+
+        .home-title {
+            font-size: clamp(2.2rem, 5.5vw, 4.2rem);
+            color: var(--primary-blue-dark);
+            line-height: 1.15;
+            letter-spacing: 0.5px;
+        }
+
+        .home-subtitle {
+            font-size: clamp(1.15rem, 2.4vw, 1.75rem);
+            color: var(--text-muted);
+            max-width: 620px;
+            line-height: 1.4;
+        }
+
+        .preview-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin: 6px 0;
+        }
+
+        .preview-badge {
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: clamp(1.1rem, 2vw, 1.5rem);
+            font-weight: 700;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            border: 2px solid rgba(0,0,0,0.1);
+        }
+
+        /* ==========================================================================
+           Gameplay Screen
+           ========================================================================== */
+        #game-screen {
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(16px, 3vw, 48px);
+            padding: clamp(6px, 1vh, 16px) 0;
+        }
+
+        /* Left/Center: Grid Container */
+        .board-wrapper {
+            background: var(--card-bg);
+            padding: clamp(12px, 2vmin, 24px);
+            border-radius: 32px;
+            box-shadow: var(--shadow-soft);
+            border: 6px solid #4FC3F7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #grid-container {
+            position: relative;
+            /* Dynamically sized square via CSS min() so it fits any SmartBoard orientation */
+            width: min(68vh, 56vw, 660px);
+            height: min(68vh, 56vw, 660px);
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: clamp(4px, 0.8vmin, 8px);
+            touch-action: none;
+        }
+
+        /* SVG Overlay for smooth highlight pills across cells */
+        #highlight-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .grid-cell {
+            background: var(--cell-bg);
+            border: 2px solid var(--grid-border);
+            border-radius: clamp(10px, 1.6vmin, 18px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.5rem, 4.4vmin, 3.1rem);
+            font-weight: 700;
+            color: var(--text-dark);
+            position: relative;
+            z-index: 10; /* Above highlight strokes so letters stay crisp and readable */
+            transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+            cursor: pointer;
+        }
+
+        .grid-cell.selecting {
+            transform: scale(1.08);
+            border-color: var(--accent-yellow-dark);
+            background-color: rgba(255, 248, 225, 0.7);
+            color: #000000;
+        }
+
+        .grid-cell.found-pop {
+            animation: cell-celebrate 0.45s ease;
+        }
+
+        @keyframes cell-celebrate {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+
+        /* Right/Bottom: Sidebar with Instructions, Counter, and Vocabulary */
+        .sidebar-panel {
+            background: var(--card-bg);
+            border-radius: 32px;
+            padding: clamp(16px, 2.5vh, 30px) clamp(18px, 2.5vw, 34px);
+            box-shadow: var(--shadow-soft);
+            border: 6px solid #AED581;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: clamp(12px, 2vh, 22px);
+            width: min(36vw, 420px);
+            max-height: min(74vh, 720px);
+        }
+
+        .instruction-banner {
+            background: #F1F8E9;
+            border-radius: 18px;
+            padding: 12px 16px;
+            font-size: clamp(1rem, 1.7vw, 1.35rem);
+            color: #33691E;
+            text-align: center;
+            line-height: 1.35;
+            border: 2px dashed #AED581;
+        }
+
+        .progress-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #E1F5FE;
+            padding: 12px 20px;
+            border-radius: 20px;
+            border: 3px solid #81D4FA;
+        }
+
+        .progress-label {
+            font-size: clamp(1.1rem, 1.9vw, 1.5rem);
+            font-weight: 700;
+            color: var(--primary-blue-dark);
+        }
+
+        .progress-count {
+            font-size: clamp(1.3rem, 2.3vw, 1.8rem);
+            font-weight: 700;
+            background: var(--primary-blue);
+            color: #FFFFFF;
+            padding: 4px 16px;
+            border-radius: 14px;
+        }
+
+        .vocab-section-title {
+            font-size: clamp(1.2rem, 2vw, 1.6rem);
+            font-weight: 700;
+            color: var(--text-dark);
+            text-align: center;
+        }
+
+        #vocab-list {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: clamp(10px, 1.5vh, 16px);
+        }
+
+        .vocab-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: clamp(10px, 1.5vh, 16px) 12px;
+            border-radius: 20px;
+            font-size: clamp(1.3rem, 2.3vw, 1.85rem);
+            font-weight: 700;
+            background: #F8F9FA;
+            border: 3px solid #E0E0E0;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+
+        .vocab-swatch {
+            width: clamp(18px, 2.2vw, 26px);
+            height: clamp(18px, 2.2vw, 26px);
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid rgba(0,0,0,0.25);
+        }
+
+        .vocab-item.found {
+            background: #E8F5E9;
+            border-color: #66BB6A;
+            color: #78909C;
+            text-decoration: line-through;
+            text-decoration-thickness: 4px;
+            text-decoration-color: #2E7D32;
+            transform: scale(0.97);
+        }
+
+        .vocab-item.found .vocab-check {
+            display: inline-block;
+        }
+
+        .vocab-check {
+            display: none;
+            color: #2E7D32;
+            font-size: 1.1em;
+        }
+
+        /* ==========================================================================
+           Congratulatory Modal Overlay
+           ========================================================================== */
+        #win-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 42, 62, 0.65);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        #win-modal.active {
+            display: flex;
+            animation: fade-in 0.3s ease;
+        }
+
+        .modal-card {
+            background: #FFFFFF;
+            border-radius: 40px;
+            padding: clamp(28px, 5vh, 52px) clamp(28px, 6vw, 68px);
+            text-align: center;
+            max-width: 680px;
+            width: 95%;
+            border: 8px solid #FFD54F;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-stars {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            line-height: 1;
+        }
+
+        .modal-title {
+            font-size: clamp(2rem, 4.5vw, 3.4rem);
+            color: var(--accent-green-dark);
+            line-height: 1.15;
+        }
+
+        .modal-message {
+            font-size: clamp(1.2rem, 2.4vw, 1.75rem);
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 95;
+        }
+
+        /* ==========================================================================
+           Responsive Portrait / Smaller Screen Adjustments
+           ========================================================================== */
+        @media (max-width: 920px), (orientation: portrait) {
+            #game-screen {
+                flex-direction: column;
+                justify-content: center;
+                gap: clamp(12px, 2vh, 22px);
+            }
+
+            #grid-container {
+                width: min(52vh, 86vw, 520px);
+                height: min(52vh, 86vw, 520px);
+            }
+
+            .sidebar-panel {
+                width: min(90vw, 560px);
+                max-height: none;
+                padding: 14px 18px;
+                gap: 10px;
+            }
+
+            #vocab-list {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+
+            .vocab-item {
+                padding: 8px 6px;
+                font-size: clamp(1.1rem, 3.5vw, 1.45rem);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- Top Header Bar -->
+        <header>
+            <div class="header-title">
+                <div class="color-dots" aria-hidden="true">
+                    <span class="dot" style="background:#E53935;"></span>
+                    <span class="dot" style="background:#1E88E5;"></span>
+                    <span class="dot" style="background:#FDD835;"></span>
+                    <span class="dot" style="background:#43A047;"></span>
+                </div>
+                <span>Colors Word Search</span>
+            </div>
+
+            <div class="header-controls">
+                <!-- Reset Button (Visible during gameplay) -->
+                <button id="btn-reset" class="btn btn-reset" style="display: none;" aria-label="Reset Game">
+                    <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                    <span>Reset</span>
+                </button>
+
+                <!-- Maximize Screen Button (The ONLY fullscreen control) -->
+                <button id="btn-maximize" class="btn btn-fullscreen" aria-label="Maximize Screen">
+                    <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                    <span>Maximize Screen</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Home Screen -->
+        <main id="home-screen" class="screen active">
+            <div class="home-card">
+                <h1 class="home-title">Colors Word Search</h1>
+                <p class="home-subtitle">
+                    Touch and drag your finger across the letters to find all six hidden color words!
+                </p>
+
+                <div class="preview-badges" aria-label="Vocabulary preview">
+                    <span class="preview-badge" style="background:#FFEBEE; color:#C62828;">red</span>
+                    <span class="preview-badge" style="background:#E3F2FD; color:#1565C0;">blue</span>
+                    <span class="preview-badge" style="background:#FFFDE7; color:#F57F17;">yellow</span>
+                    <span class="preview-badge" style="background:#E8F5E9; color:#2E7D32;">green</span>
+                    <span class="preview-badge" style="background:#ECEFF1; color:#263238;">black</span>
+                    <span class="preview-badge" style="background:#FAFAFA; color:#455A64;">white</span>
+                </div>
+
+                <button id="btn-play" class="btn btn-play" aria-label="Play Game">
+                    <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <span>Play</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- Gameplay Screen -->
+        <section id="game-screen" class="screen" aria-label="Word Search Game Board">
+            <!-- 8x8 Letter Grid -->
+            <div class="board-wrapper">
+                <div id="grid-container" role="grid" aria-label="8 by 8 Letter Grid">
+                    <!-- SVG layer for drawing continuous pill highlights -->
+                    <svg id="highlight-layer"></svg>
+                    <!-- 64 grid cells generated dynamically by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Vocabulary & Progress Panel -->
+            <aside class="sidebar-panel">
+                <div class="instruction-banner">
+                    Touch and drag your finger in a straight line to highlight each color word.
+                </div>
+
+                <div class="progress-box">
+                    <span class="progress-label">Words Found:</span>
+                    <span id="progress-counter" class="progress-count">0 / 6</span>
+                </div>
+
+                <h2 class="vocab-section-title">Find These Words</h2>
+
+                <ul id="vocab-list" aria-label="Color Vocabulary List">
+                    <!-- Vocabulary items generated dynamically -->
+                </ul>
+            </aside>
+        </section>
+    </div>
+
+    <!-- Congratulatory Modal -->
+    <div id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-heading">
+        <div class="modal-card">
+            <div class="modal-stars" aria-hidden="true">⭐ 🌟 ⭐</div>
+            <h2 id="win-heading" class="modal-title">Great Job!</h2>
+            <p class="modal-message">
+                Congratulations! You found all 6 color words!
+            </p>
+            <button id="btn-play-again" class="btn btn-play" aria-label="Play Again">
+                <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+                <span>Play Again</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Celebration Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        /**
+         * ==========================================================================
+         * Colors Word Search - SmartBoard Edition
+         * Self-contained, offline-ready, touchscreen-first EFL learning game.
+         * ==========================================================================
+         */
+        (() => {
+            'use strict';
+
+            /* ----------------------------------------------------------------------
+               1. Configuration & Vocabulary Data
+               ---------------------------------------------------------------------- */
+            const GRID_SIZE = 8;
+
+            // Exact six color words in lowercase with child-friendly highlight colors
+            const VOCABULARY = [
+                { word: 'red',    swatch: '#E53935', highlight: 'rgba(239, 83, 80, 0.42)' },
+                { word: 'blue',   swatch: '#1E88E5', highlight: 'rgba(66, 165, 245, 0.42)' },
+                { word: 'yellow', swatch: '#FDD835', highlight: 'rgba(255, 238, 88, 0.55)' },
+                { word: 'green',  swatch: '#43A047', highlight: 'rgba(102, 187, 106, 0.45)' },
+                { word: 'black',  swatch: '#263238', highlight: 'rgba(120, 144, 156, 0.45)' },
+                { word: 'white',  swatch: '#FFFFFF', highlight: 'rgba(179, 229, 252, 0.65)' }
+            ];
+
+            /**
+             * Permitted Word Placement Directions ONLY:
+             * 1. Horizontal: left to right (dr: 0, dc: 1)
+             * 2. Vertical: top to bottom (dr: 1, dc: 0)
+             * 3. Diagonal: bottom-left to top-right (dr: -1, dc: 1)
+             * 4. Diagonal: top-left to bottom-right (dr: 1, dc: 1)
+             */
+            const ALLOWED_DIRECTIONS = [
+                { name: 'horizontal-ltr', dr: 0,  dc: 1 },
+                { name: 'vertical-ttb',   dr: 1,  dc: 0 },
+                { name: 'diag-bl-tr',     dr: -1, dc: 1 },
+                { name: 'diag-tl-br',     dr: 1,  dc: 1 }
+            ];
+
+            const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+
+            /* ----------------------------------------------------------------------
+               2. Web Audio Synthesizer (Offline Music at 10% Volume + Sound Effects)
+               ---------------------------------------------------------------------- */
+            class SoundEngine {
+                constructor() {
+                    this.ctx = null;
+                    this.bgmGain = null;
+                    this.sfxGain = null;
+                    this.isPlayingBgm = false;
+                    this.bgmTimer = null;
+                    this.noteIndex = 0;
+
+                    // Cheerful, gentle pentatonic melody (frequencies in Hz)
+                    this.melody = [
+                        523.25, 659.25, 783.99, 659.25, // C5 E5 G5 E5
+                        587.33, 698.46, 880.00, 698.46, // D5 F5 A5 F5
+                        523.25, 659.25, 783.99, 1046.50,// C5 E5 G5 C6
+                        880.00, 783.99, 659.25, 587.33  // A5 G5 E5 D5
+                    ];
+                }
+
+                init() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        this.ctx = new AudioCtx();
+
+                        // Background Music Master Gain: EXACTLY 10% (0.10) of maximum volume
+                        this.bgmGain = this.ctx.createGain();
+                        this.bgmGain.gain.setValueAtTime(0.10, this.ctx.currentTime);
+                        this.bgmGain.connect(this.ctx.destination);
+
+                        // Sound Effects Gain
+                        this.sfxGain = this.ctx.createGain();
+                        this.sfxGain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+                        this.sfxGain.connect(this.ctx.destination);
+                    }
+
+                    if (this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                }
+
+                startMusic() {
+                    this.init();
+                    this.stopMusic(); // Reset cleanly if already running
+
+                    // Ensure volume is strictly 10%
+                    this.bgmGain.gain.setValueAtTime(0.10, this.ctx.currentTime);
+                    this.isPlayingBgm = true;
+                    this.noteIndex = 0;
+
+                    const playNextNote = () => {
+                        if (!this.isPlayingBgm || !this.ctx) return;
+
+                        const now = this.ctx.currentTime;
+                        const freq = this.melody[this.noteIndex % this.melody.length];
+                        this.noteIndex++;
+
+                        const osc = this.ctx.createOscillator();
+                        const noteEnvelope = this.ctx.createGain();
+
+                        // Soft marimba/music-box sine tone
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        // Gentle envelope inside the 10% master gain channel
+                        noteEnvelope.gain.setValueAtTime(0.001, now);
+                        noteEnvelope.gain.linearRampToValueAtTime(0.85, now + 0.04);
+                        noteEnvelope.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+                        osc.connect(noteEnvelope);
+                        noteEnvelope.connect(this.bgmGain);
+
+                        osc.start(now);
+                        osc.stop(now + 0.45);
+
+                        this.bgmTimer = setTimeout(playNextNote, 480);
+                    };
+
+                    playNextNote();
+                }
+
+                stopMusic() {
+                    this.isPlayingBgm = false;
+                    if (this.bgmTimer) {
+                        clearTimeout(this.bgmTimer);
+                        this.bgmTimer = null;
+                    }
+                }
+
+                playWordFound() {
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // Bright C-major arpeggio
+
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+
+                        gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+                        gain.gain.linearRampToValueAtTime(0.5, now + idx * 0.07 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.25);
+
+                        osc.connect(gain);
+                        gain.connect(this.sfxGain);
+
+                        osc.start(now + idx * 0.07);
+                        osc.stop(now + idx * 0.07 + 0.28);
+                    });
+                }
+
+                playGameWin() {
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const fanfare = [
+                        { f: 523.25, t: 0.00, d: 0.14 },
+                        { f: 659.25, t: 0.14, d: 0.14 },
+                        { f: 783.99, t: 0.28, d: 0.14 },
+                        { f: 1046.50, t: 0.42, d: 0.45 },
+                        { f: 783.99, t: 0.62, d: 0.15 },
+                        { f: 1046.50, t: 0.78, d: 0.55 }
+                    ];
+
+                    fanfare.forEach(n => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(n.f, now + n.t);
+
+                        gain.gain.setValueAtTime(0.001, now + n.t);
+                        gain.gain.linearRampToValueAtTime(0.6, now + n.t + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+
+                        osc.connect(gain);
+                        gain.connect(this.sfxGain);
+
+                        osc.start(now + n.t);
+                        osc.stop(now + n.t + n.d + 0.05);
+                    });
+                }
+            }
+
+            const sound = new SoundEngine();
+
+            /* ----------------------------------------------------------------------
+               3. Game State & Grid Generation Logic
+               ---------------------------------------------------------------------- */
+            let grid = [];              // 8x8 array of lowercase letters
+            let cellElements = [];      // 8x8 array of DOM div elements
+            let placedWords = [];       // Metadata for placed words
+            let foundWords = new Set(); // Set of found word strings
+
+            // Selection tracking
+            let isDragging = false;
+            let startCell = null;       // { r, c }
+            let currentSelection = [];  // Array of { r, c }
+
+            // DOM References
+            const homeScreen = document.getElementById('home-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const gridContainer = document.getElementById('grid-container');
+            const highlightLayer = document.getElementById('highlight-layer');
+            const vocabListEl = document.getElementById('vocab-list');
+            const progressCounter = document.getElementById('progress-counter');
+            const btnPlay = document.getElementById('btn-play');
+            const btnReset = document.getElementById('btn-reset');
+            const btnMaximize = document.getElementById('btn-maximize');
+            const winModal = document.getElementById('win-modal');
+            const btnPlayAgain = document.getElementById('btn-play-again');
+
+            /**
+             * Counts how many times a given word appears across the entire 8x8 grid
+             * in ALL 8 possible directions (so we can guarantee each target word
+             * appears strictly ONCE and never accidentally appears elsewhere).
+             */
+            function countWordOccurrences(board, word) {
+                const allDirs = [
+                    { dr: 0, dc: 1 }, { dr: 0, dc: -1 },
+                    { dr: 1, dc: 0 }, { dr: -1, dc: 0 },
+                    { dr: 1, dc: 1 }, { dr: -1, dc: -1 },
+                    { dr: -1, dc: 1 }, { dr: 1, dc: -1 }
+                ];
+                let count = 0;
+                const len = word.length;
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        for (const d of allDirs) {
+                            const endR = r + d.dr * (len - 1);
+                            const endC = c + d.dc * (len - 1);
+                            if (endR < 0 || endR >= GRID_SIZE || endC < 0 || endC >= GRID_SIZE) {
+                                continue;
+                            }
+                            let match = true;
+                            for (let i = 0; i < len; i++) {
+                                if (board[r + d.dr * i][c + d.dc * i] !== word[i]) {
+                                    match = false;
+                                    break;
+                                }
+                            }
+                            if (match) count++;
+                        }
+                    }
+                }
+                return count;
+            }
+
+            /**
+             * Generates a valid 8x8 lowercase grid where:
+             * - All 6 vocabulary words are placed in permitted directions only.
+             * - Every word fits inside 8x8.
+             * - Every word appears strictly ONCE across the entire grid.
+             */
+            function generateValidGrid() {
+                // Sort longest words first for reliable placement
+                const sortedVocab = [...VOCABULARY].sort((a, b) => b.word.length - a.word.length);
+
+                let success = false;
+                let candidateGrid = null;
+                let candidatePlacements = [];
+
+                while (!success) {
+                    candidateGrid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+                    candidatePlacements = [];
+                    let allPlaced = true;
+
+                    for (const item of sortedVocab) {
+                        const word = item.word;
+                        const validCandidates = [];
+
+                        // Gather all valid (row, col, direction) positions
+                        for (const dir of ALLOWED_DIRECTIONS) {
+                            for (let r = 0; r < GRID_SIZE; r++) {
+                                for (let c = 0; c < GRID_SIZE; c++) {
+                                    const endR = r + dir.dr * (word.length - 1);
+                                    const endC = c + dir.dc * (word.length - 1);
+
+                                    if (endR < 0 || endR >= GRID_SIZE || endC < 0 || endC >= GRID_SIZE) {
+                                        continue;
+                                    }
+
+                                    let canFit = true;
+                                    for (let i = 0; i < word.length; i++) {
+                                        const nr = r + dir.dr * i;
+                                        const nc = c + dir.dc * i;
+                                        const existing = candidateGrid[nr][nc];
+                                        if (existing !== null && existing !== word[i]) {
+                                            canFit = false;
+                                            break;
+                                        }
+                                    }
+
+                                    if (canFit) {
+                                        validCandidates.push({ r, c, dir });
+                                    }
+                                }
+                            }
+                        }
+
+                        if (validCandidates.length === 0) {
+                            allPlaced = false;
+                            break;
+                        }
+
+                        // Pick a random valid placement
+                        const chosen = validCandidates[Math.floor(Math.random() * validCandidates.length)];
+                        const coords = [];
+                        for (let i = 0; i < word.length; i++) {
+                            const nr = chosen.r + chosen.dir.dr * i;
+                            const nc = chosen.c + chosen.dir.dc * i;
+                            candidateGrid[nr][nc] = word[i];
+                            coords.push({ r: nr, c: nc });
+                        }
+
+                        candidatePlacements.push({
+                            word: word,
+                            swatch: item.swatch,
+                            highlight: item.highlight,
+                            coords: coords
+                        });
+                    }
+
+                    if (!allPlaced) continue;
+
+                    // Fill remaining empty cells with random lowercase letters,
+                    // ensuring we don't accidentally form extra target words
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            if (candidateGrid[r][c] === null) {
+                                const shuffledLetters = ALPHABET.split('').sort(() => Math.random() - 0.5);
+                                let placedChar = shuffledLetters[0];
+
+                                for (const ch of shuffledLetters) {
+                                    candidateGrid[r][c] = ch;
+                                    const createsExtra = VOCABULARY.some(v => countWordOccurrences(candidateGrid, v.word) > 1);
+                                    if (!createsExtra) {
+                                        placedChar = ch;
+                                        break;
+                                    }
+                                }
+                                candidateGrid[r][c] = placedChar;
+                            }
+                        }
+                    }
+
+                    // Final double-check: Every target word must appear EXACTLY ONCE
+                    const strictlyValid = VOCABULARY.every(v => countWordOccurrences(candidateGrid, v.word) === 1);
+                    if (strictlyValid) {
+                        success = true;
+                    }
+                }
+
+                grid = candidateGrid;
+                placedWords = candidatePlacements;
+            }
+
+            /* ----------------------------------------------------------------------
+               4. UI Rendering & SVG Highlight Engine
+               ---------------------------------------------------------------------- */
+            function renderBoard() {
+                // Remove existing cells while preserving the SVG highlight layer
+                const existingCells = gridContainer.querySelectorAll('.grid-cell');
+                existingCells.forEach(el => el.remove());
+                highlightLayer.innerHTML = '';
+
+                cellElements = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'grid-cell';
+                        cell.setAttribute('role', 'gridcell');
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        // Ensure strictly lowercase letter inside the grid
+                        cell.textContent = grid[r][c].toLowerCase();
+
+                        gridContainer.appendChild(cell);
+                        cellElements[r][c] = cell;
+                    }
+                }
+            }
+
+            function renderVocabularyList() {
+                vocabListEl.innerHTML = '';
+                VOCABULARY.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'vocab-item';
+                    li.id = `vocab-${item.word}`;
+
+                    const swatch = document.createElement('span');
+                    swatch.className = 'vocab-swatch';
+                    swatch.style.backgroundColor = item.swatch;
+
+                    const label = document.createElement('span');
+                    label.textContent = item.word; // Lowercase word matching the grid
+
+                    const check = document.createElement('span');
+                    check.className = 'vocab-check';
+                    check.textContent = '✓';
+
+                    li.appendChild(swatch);
+                    li.appendChild(label);
+                    li.appendChild(check);
+                    vocabListEl.appendChild(li);
+                });
+
+                updateProgressCounter();
+            }
+
+            function updateProgressCounter() {
+                progressCounter.textContent = `${foundWords.size} / ${VOCABULARY.length}`;
+            }
+
+            /**
+             * Draws rounded pill-shaped SVG lines between the center of startCell and endCell.
+             */
+            function redrawHighlights() {
+                highlightLayer.innerHTML = '';
+                const containerRect = gridContainer.getBoundingClientRect();
+                if (containerRect.width === 0 || containerRect.height === 0) return;
+
+                const cellWidth = containerRect.width / GRID_SIZE;
+                const strokeThickness = cellWidth * 0.72;
+
+                // 1. Draw permanently found words
+                foundWords.forEach(wordStr => {
+                    const meta = placedWords.find(p => p.word === wordStr);
+                    if (!meta) return;
+                    const first = meta.coords[0];
+                    const last = meta.coords[meta.coords.length - 1];
+                    drawPillLine(first, last, meta.highlight, strokeThickness, containerRect);
+                });
+
+                // 2. Draw active finger drag selection
+                if (currentSelection.length > 0) {
+                    const first = currentSelection[0];
+                    const last = currentSelection[currentSelection.length - 1];
+                    drawPillLine(first, last, 'rgba(255, 193, 7, 0.55)', strokeThickness, containerRect);
+                }
+            }
+
+            function drawPillLine(startCoord, endCoord, color, strokeWidth, containerRect) {
+                const el1 = cellElements[startCoord.r][startCoord.c];
+                const el2 = cellElements[endCoord.r][endCoord.c];
+                if (!el1 || !el2) return;
+
+                const rect1 = el1.getBoundingClientRect();
+                const rect2 = el2.getBoundingClientRect();
+
+                const x1 = (rect1.left + rect1.width / 2) - containerRect.left;
+                const y1 = (rect1.top + rect1.height / 2) - containerRect.top;
+                const x2 = (rect2.left + rect2.width / 2) - containerRect.left;
+                const y2 = (rect2.top + rect2.height / 2) - containerRect.top;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('stroke', color);
+                line.setAttribute('stroke-width', strokeWidth);
+                line.setAttribute('stroke-linecap', 'round');
+
+                highlightLayer.appendChild(line);
+            }
+
+            /* ----------------------------------------------------------------------
+               5. SmartBoard Touch & Pointer Straight-Line Selection
+               ---------------------------------------------------------------------- */
+            function getCellFromPoint(clientX, clientY) {
+                const rect = gridContainer.getBoundingClientRect();
+                if (
+                    clientX < rect.left || clientX > rect.right ||
+                    clientY < rect.top || clientY > rect.bottom
+                ) {
+                    return null;
+                }
+
+                const col = Math.floor(((clientX - rect.left) / rect.width) * GRID_SIZE);
+                const row = Math.floor(((clientY - rect.top) / rect.height) * GRID_SIZE);
+
+                if (row >= 0 && row < GRID_SIZE && col >= 0 && col < GRID_SIZE) {
+                    return { r: row, c: col };
+                }
+                return null;
+            }
+
+            /**
+             * Snaps drag movement to the nearest permitted straight-line direction:
+             * - Horizontal: left to right (dr = 0, dc = 1)
+             * - Vertical: top to bottom (dr = 1, dc = 0)
+             * - Diagonal: bottom-left to top-right (dr = -1, dc = 1)
+             * - Diagonal: top-left to bottom-right (dr = 1, dc = 1)
+             */
+            function computePermittedLine(start, target) {
+                if (!start || !target) return [];
+                const drRaw = target.r - start.r;
+                const dcRaw = target.c - start.c;
+
+                // Single cell tap
+                if (drRaw === 0 && dcRaw === 0) {
+                    return [{ r: start.r, c: start.c }];
+                }
+
+                // Calculate angle in degrees from start to target
+                // Right = 0°, Down-Right = 45°, Down = 90°, Up-Right = -45°
+                const angle = Math.atan2(drRaw, dcRaw) * (180 / Math.PI);
+
+                let chosenDir = null;
+                let steps = 0;
+
+                if (angle >= -22.5 && angle < 22.5 && dcRaw > 0) {
+                    // Horizontal: left to right
+                    chosenDir = { dr: 0, dc: 1 };
+                    steps = dcRaw;
+                } else if (angle >= 22.5 && angle < 67.5 && drRaw > 0 && dcRaw > 0) {
+                    // Diagonal: top-left to bottom-right
+                    chosenDir = { dr: 1, dc: 1 };
+                    steps = Math.max(drRaw, dcRaw);
+                } else if (angle >= 67.5 && angle <= 112.5 && drRaw > 0) {
+                    // Vertical: top to bottom
+                    chosenDir = { dr: 1, dc: 0 };
+                    steps = drRaw;
+                } else if (angle >= -67.5 && angle < -22.5 && drRaw < 0 && dcRaw > 0) {
+                    // Diagonal: bottom-left to top-right
+                    chosenDir = { dr: -1, dc: 1 };
+                    steps = Math.max(Math.abs(drRaw), dcRaw);
+                } else {
+                    // Dragged in a non-permitted direction (e.g., right-to-left or bottom-to-top)
+                    return [{ r: start.r, c: start.c }];
+                }
+
+                const path = [];
+                for (let i = 0; i <= steps; i++) {
+                    const nr = start.r + chosenDir.dr * i;
+                    const nc = start.c + chosenDir.dc * i;
+                    if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) break;
+                    path.push({ r: nr, c: nc });
+                }
+
+                return path;
+            }
+
+            function clearSelectionVisuals() {
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        cellElements[r][c].classList.remove('selecting');
+                    }
+                }
+            }
+
+            function updateSelectionVisuals() {
+                clearSelectionVisuals();
+                currentSelection.forEach(pos => {
+                    cellElements[pos.r][pos.c].classList.add('selecting');
+                });
+                redrawHighlights();
+            }
+
+            function handlePointerDown(e) {
+                if (winModal.classList.contains('active')) return;
+                const cell = getCellFromPoint(e.clientX, e.clientY);
+                if (!cell) return;
+
+                e.preventDefault();
+                if (gridContainer.setPointerCapture && e.pointerId !== undefined) {
+                    try { gridContainer.setPointerCapture(e.pointerId); } catch (_) {}
+                }
+
+                isDragging = true;
+                startCell = cell;
+                currentSelection = [cell];
+                updateSelectionVisuals();
+            }
+
+            function handlePointerMove(e) {
+                if (!isDragging || !startCell) return;
+                e.preventDefault();
+
+                const hoveredCell = getCellFromPoint(e.clientX, e.clientY);
+                if (!hoveredCell) return;
+
+                const nextLine = computePermittedLine(startCell, hoveredCell);
+                const changed =
+                    nextLine.length !== currentSelection.length ||
+                    nextLine.some((pt, idx) => pt.r !== currentSelection[idx].r || pt.c !== currentSelection[idx].c);
+
+                if (changed) {
+                    currentSelection = nextLine;
+                    updateSelectionVisuals();
+                }
+            }
+
+            function handlePointerUp(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+                isDragging = false;
+
+                if (currentSelection.length > 1) {
+                    validateSelection(currentSelection);
+                }
+
+                startCell = null;
+                currentSelection = [];
+                clearSelectionVisuals();
+                redrawHighlights();
+            }
+
+            function validateSelection(selectedCoords) {
+                const selectedWord = selectedCoords.map(pt => grid[pt.r][pt.c]).join('');
+
+                // Check if selected word matches an unfound target word
+                const matched = placedWords.find(p => p.word === selectedWord && !foundWords.has(p.word));
+
+                if (matched) {
+                    foundWords.add(matched.word);
+
+                    // Celebrate cells
+                    matched.coords.forEach(pt => {
+                        const cell = cellElements[pt.r][pt.c];
+                        cell.classList.remove('found-pop');
+                        void cell.offsetWidth; // Trigger reflow for animation restart
+                        cell.classList.add('found-pop');
+                    });
+
+                    // Cross out & highlight word in vocabulary list
+                    const vocabEl = document.getElementById(`vocab-${matched.word}`);
+                    if (vocabEl) {
+                        vocabEl.classList.add('found');
+                    }
+
+                    updateProgressCounter();
+                    redrawHighlights();
+                    sound.playWordFound();
+
+                    // Check if all 6 words have been found
+                    if (foundWords.size === VOCABULARY.length) {
+                        setTimeout(handleGameComplete, 550);
+                    }
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               6. Game Lifecycle & Controls (Play, Reset, Play Again, Maximize)
+               ---------------------------------------------------------------------- */
+            function startNewRound() {
+                stopConfetti();
+                winModal.classList.remove('active');
+                foundWords.clear();
+                isDragging = false;
+                startCell = null;
+                currentSelection = [];
+
+                generateValidGrid();
+                renderBoard();
+                renderVocabularyList();
+                requestAnimationFrame(redrawHighlights);
+            }
+
+            function handleStartGame() {
+                homeScreen.classList.remove('active');
+                gameScreen.classList.add('active');
+                btnReset.style.display = 'inline-flex';
+
+                // Start background music at 10% volume after user gesture
+                sound.startMusic();
+                startNewRound();
+            }
+
+            function handleResetGame() {
+                // Reset round, generate fresh grid, and reset music cleanly
+                sound.startMusic();
+                startNewRound();
+            }
+
+            function handleGameComplete() {
+                sound.playGameWin();
+                startConfetti();
+                winModal.classList.add('active');
+            }
+
+            function handleMaximizeScreen() {
+                const docEl = document.documentElement;
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    if (docEl.requestFullscreen) {
+                        docEl.requestFullscreen().catch(() => {});
+                    } else if (docEl.webkitRequestFullscreen) {
+                        docEl.webkitRequestFullscreen();
+                    }
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               7. Celebration Confetti Effect (Lightweight Canvas)
+               ---------------------------------------------------------------------- */
+            const confettiCanvas = document.getElementById('confetti-canvas');
+            const confettiCtx = confettiCanvas.getContext('2d');
+            let confettiParticles = [];
+            let confettiAnimId = null;
+
+            function startConfetti() {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+                const colors = ['#E53935', '#1E88E5', '#FDD835', '#43A047', '#AB47BC', '#FF7043'];
+
+                confettiParticles = Array.from({ length: 90 }, () => ({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * -confettiCanvas.height,
+                    w: Math.random() * 12 + 8,
+                    h: Math.random() * 8 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3.5 + 2.5,
+                    speedX: (Math.random() - 0.5) * 2.5,
+                    angle: Math.random() * 360,
+                    spin: (Math.random() - 0.5) * 8
+                }));
+
+                function animateConfetti() {
+                    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    confettiParticles.forEach(p => {
+                        p.y += p.speedY;
+                        p.x += p.speedX;
+                        p.angle += p.spin;
+                        if (p.y > confettiCanvas.height) {
+                            p.y = -20;
+                            p.x = Math.random() * confettiCanvas.width;
+                        }
+
+                        confettiCtx.save();
+                        confettiCtx.translate(p.x, p.y);
+                        confettiCtx.rotate((p.angle * Math.PI) / 180);
+                        confettiCtx.fillStyle = p.color;
+                        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        confettiCtx.restore();
+                    });
+                    confettiAnimId = requestAnimationFrame(animateConfetti);
+                }
+                animateConfetti();
+            }
+
+            function stopConfetti() {
+                if (confettiAnimId) {
+                    cancelAnimationFrame(confettiAnimId);
+                    confettiAnimId = null;
+                }
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+
+            /* ----------------------------------------------------------------------
+               8. Event Listeners Registration
+               ---------------------------------------------------------------------- */
+            btnPlay.addEventListener('click', handleStartGame);
+            btnReset.addEventListener('click', handleResetGame);
+            btnPlayAgain.addEventListener('click', handleResetGame);
+            btnMaximize.addEventListener('click', handleMaximizeScreen);
+
+            // Unified Pointer Events for seamless SmartBoard touch & mouse support
+            gridContainer.addEventListener('pointerdown', handlePointerDown);
+            window.addEventListener('pointermove', handlePointerMove, { passive: false });
+            window.addEventListener('pointerup', handlePointerUp);
+            window.addEventListener('pointercancel', handlePointerUp);
+
+            // Keep SVG highlights aligned on SmartBoard resize or fullscreen toggle
+            window.addEventListener('resize', () => {
+                redrawHighlights();
+                if (confettiAnimId) {
+                    confettiCanvas.width = window.innerWidth;
+                    confettiCanvas.height = window.innerHeight;
+                }
+            });
+
+            document.addEventListener('fullscreenchange', () => {
+                setTimeout(redrawHighlights, 100);
+            });
+        })();
+    </script>
+</body>
+</html>
